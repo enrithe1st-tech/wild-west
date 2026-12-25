@@ -1,7 +1,36 @@
 {
-  "variants": {
-    "": {
-      "model": "wildwest:block/gunsmith_workbench"
-    }
+ "variants": {
+  "facing=north,right=false": {
+   "model": "wildwest:block/gunsmith_workbench",
+   "y": 0
+  },
+  "facing=north,right=true": {
+   "model": "wildwest:block/gunsmith_workbench_right",
+   "y": 0
+  },
+  "facing=east,right=false": {
+   "model": "wildwest:block/gunsmith_workbench",
+   "y": 90
+  },
+  "facing=east,right=true": {
+   "model": "wildwest:block/gunsmith_workbench_right",
+   "y": 90
+  },
+  "facing=south,right=false": {
+   "model": "wildwest:block/gunsmith_workbench",
+   "y": 180
+  },
+  "facing=south,right=true": {
+   "model": "wildwest:block/gunsmith_workbench_right",
+   "y": 180
+  },
+  "facing=west,right=false": {
+   "model": "wildwest:block/gunsmith_workbench",
+   "y": 270
+  },
+  "facing=west,right=true": {
+   "model": "wildwest:block/gunsmith_workbench_right",
+   "y": 270
   }
+ }
 }

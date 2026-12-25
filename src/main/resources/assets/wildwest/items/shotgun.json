@@ -1,0 +1,15 @@
+{
+ "model": {
+  "type": "minecraft:condition",
+  "property": "minecraft:keybind_down",
+  "keybind": "key.sneak",
+  "on_true": {
+   "type": "minecraft:model",
+   "model": "wildwest:item/shotgun_aim"
+  },
+  "on_false": {
+   "type": "minecraft:model",
+   "model": "wildwest:item/shotgun"
+  }
+ }
+}

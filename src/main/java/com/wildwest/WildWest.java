@@ -20,20 +20,25 @@ public class WildWest implements ModInitializer {
 	public static Item BULLET;
 	public static Item REVOLVER;
 	public static Item RIFLE;
+	public static Item SHOTGUN;
 	public static Block WORKBENCH;
 
 	@Override
 	public void onInitialize() {
 		BULLET = item("bullet", Item::new, new Item.Properties());
-		// Arguments: shots per load, damage, range in blocks, ticks between shots.
+		// Arguments: shots, damage per pellet, range, ticks between shots, pellets, spread, recoil.
 		// Durability is shots + 1, so an empty gun never breaks.
-		REVOLVER = item("revolver", p -> new GunItem(p, 6, 6.0F, 40, 8), new Item.Properties().durability(7));
-		RIFLE = item("rifle", p -> new GunItem(p, 4, 12.0F, 80, 30), new Item.Properties().durability(5));
+		REVOLVER = item("revolver", p -> new GunItem(p, 6, 6.0F, 40, 8, 1, 0.02F, 2.5F), new Item.Properties().durability(7));
+		RIFLE = item("rifle", p -> new GunItem(p, 4, 12.0F, 80, 30, 1, 0.006F, 5.0F), new Item.Properties().durability(5));
+		SHOTGUN = item("shotgun", p -> new GunItem(p, 2, 2.5F, 20, 20, 8, 0.11F, 7.0F), new Item.Properties().durability(3));
 		WORKBENCH = block("gunsmith_workbench", WorkbenchBlock::new, BlockBehaviour.Properties.of().strength(2.0F));
+
+		Net.register();
 
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(tab -> {
 			tab.accept(REVOLVER);
 			tab.accept(RIFLE);
+			tab.accept(SHOTGUN);
 			tab.accept(BULLET);
 			tab.accept(WORKBENCH.asItem());
 		});

@@ -1,6 +1,11 @@
 package com.wildwest;
 
+import java.util.HashMap;
+import java.util.Map;
+
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -24,13 +29,19 @@ public class GunItem extends Item {
 	private final float damage;
 	private final int range;
 	private final int delay;
+	private final int pellets;
+	private final float spread;
+	private final float recoil;
 
-	public GunItem(Properties props, int capacity, float damage, int range, int delay) {
+	public GunItem(Properties props, int capacity, float damage, int range, int delay, int pellets, float spread, float recoil) {
 		super(props);
 		this.capacity = capacity;
 		this.damage = damage;
 		this.range = range;
 		this.delay = delay;
+		this.pellets = pellets;
+		this.spread = spread;
+		this.recoil = recoil;
 	}
 
 	@Override
@@ -38,20 +49,23 @@ public class GunItem extends Item {
 		ItemStack gun = player.getItemInHand(hand);
 		if (!(level instanceof ServerLevel server)) return InteractionResult.SUCCESS;
 
+		if (player.getCooldowns().isOnCooldown(gun)) return InteractionResult.CONSUME;
 		int fired = gun.getDamageValue();
-		// Reload when empty, or when sneaking with a part-used gun.
-		if (fired >= capacity || (player.isShiftKeyDown() && fired > 0)) {
+		if (fired >= capacity) {
 			reload(server, player, gun);
 		} else {
 			shoot(server, player);
 			if (!player.isCreative()) gun.setDamageValue(fired + 1);
 			player.getCooldowns().addCooldown(gun, delay);
+			if (player instanceof ServerPlayer sp) ServerPlayNetworking.send(sp, new Net.Recoil(player.isShiftKeyDown() ? recoil * 0.6F : recoil));
 		}
-		return InteractionResult.SUCCESS;
+		return InteractionResult.CONSUME;
 	}
 
-	private void reload(ServerLevel level, Player player, ItemStack gun) {
+	void reload(ServerLevel level, Player player, ItemStack gun) {
+		if (player.getCooldowns().isOnCooldown(gun)) return;
 		int needed = gun.getDamageValue();
+		if (needed == 0) return;
 		int loaded = 0;
 		for (int i = 0; i < player.getInventory().getContainerSize() && loaded < needed; i++) {
 			ItemStack stack = player.getInventory().getItem(i);
@@ -72,26 +86,35 @@ public class GunItem extends Item {
 	private void shoot(ServerLevel level, Player player) {
 		Vec3 start = player.getEyePosition();
 		Vec3 look = player.getLookAngle();
-		Vec3 end = start.add(look.scale(range));
+		// Aiming (sneaking) tightens the spread.
+		double scatter = player.isShiftKeyDown() ? spread * 0.35 : spread;
+		var random = level.getRandom();
+		// Add up pellet damage so every pellet counts.
+		Map<LivingEntity, Float> hits = new HashMap<>();
 
-		// Walls stop bullets.
-		HitResult wall = level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-		if (wall.getType() != HitResult.Type.MISS) end = wall.getLocation();
+		for (int i = 0; i < pellets; i++) {
+			Vec3 dir = look.add(random.nextGaussian() * scatter * 0.6, random.nextGaussian() * scatter * 0.6,
+					random.nextGaussian() * scatter * 0.6).normalize();
+			Vec3 end = start.add(dir.scale(range));
+			HitResult wall = level.clip(new ClipContext(start, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
+			if (wall.getType() != HitResult.Type.MISS) end = wall.getLocation();
 
-		// Find the closest living thing on the line.
-		LivingEntity target = null;
-		double best = start.distanceToSqr(end);
-		for (Entity entity : level.getEntities(player, new AABB(start, end).inflate(1.0), e -> e instanceof LivingEntity && e.isAlive())) {
-			Vec3 hit = entity.getBoundingBox().inflate(0.2).clip(start, end).orElse(null);
-			if (hit != null && start.distanceToSqr(hit) < best) {
-				best = start.distanceToSqr(hit);
-				target = (LivingEntity) entity;
+			LivingEntity target = null;
+			double best = start.distanceToSqr(end);
+			for (Entity entity : level.getEntities(player, new AABB(start, end).inflate(1.0), e -> e instanceof LivingEntity && e.isAlive())) {
+				Vec3 hit = entity.getBoundingBox().inflate(0.2).clip(start, end).orElse(null);
+				if (hit != null && start.distanceToSqr(hit) < best) {
+					best = start.distanceToSqr(hit);
+					target = (LivingEntity) entity;
+				}
 			}
+			if (target != null) hits.merge(target, damage, Float::sum);
 		}
-		if (target != null) target.hurtServer(level, level.damageSources().playerAttack(player), damage);
+		hits.forEach((target, total) -> target.hurtServer(level, level.damageSources().playerAttack(player), total));
 
-		Vec3 muzzle = start.add(look.scale(1.2));
+		Vec3 muzzle = start.add(look.scale(1.4));
+		level.sendParticles(ParticleTypes.SMALL_FLAME, muzzle.x, muzzle.y - 0.2, muzzle.z, 5, 0.02, 0.02, 0.02, 0.01);
 		level.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y - 0.2, muzzle.z, 8, 0.05, 0.05, 0.05, 0.02);
-		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1.5F, 0.7F);
+		level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1.5F, pellets > 1 ? 0.5F : 0.7F);
 	}
 }
