@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "key": {
+  "i": "minecraft:iron_ingot",
+  "p": "#minecraft:planks"
+ },
+ "pattern": [
+  "iii",
+  " ip",
+  "  p"
+ ],
+ "result": {
+  "count": 1,
+  "id": "wildwest:revolver"
+ },
+ "fabric:load_conditions": [
+  {
+   "condition": "fabric:not",
+   "value": {
+    "condition": "fabric:true"
+   }
+  }
+ ]
+}

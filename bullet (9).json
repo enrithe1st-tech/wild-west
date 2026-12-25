@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "key": {
+  "i": "minecraft:iron_ingot",
+  "g": "minecraft:gunpowder"
+ },
+ "pattern": [
+  "i",
+  "g"
+ ],
+ "result": {
+  "count": 8,
+  "id": "wildwest:bullet"
+ },
+ "fabric:load_conditions": [
+  {
+   "condition": "fabric:not",
+   "value": {
+    "condition": "fabric:true"
+   }
+  }
+ ]
+}
